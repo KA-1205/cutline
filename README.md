@@ -7,22 +7,23 @@
 **Titles, description and hashtags for your next upload.**
 
 Write YouTube release copy from a brief, a channel's voice, or a video clip.<br />
-Post the exact result to Discord and Telegram.
+Post the exact result to Discord and Telegram.<br />
+Runs on Gemini out of the box. Bring your own model through one config file.
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Gemini](https://img.shields.io/badge/Gemini-API-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Bring your own model](https://img.shields.io/badge/Models-bring%20your%20own-F5D65A?style=for-the-badge&labelColor=1B1A3B)](#changing-the-ai-model)
 [![Vitest](https://img.shields.io/badge/Vitest-tested-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
-[Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api) · [Deployment](#deployment) · [Docs](#docs)
+[Live demo](https://cutline-ka1205.vercel.app/) · [Demo video](https://youtu.be/JHqR98-smS8) · [Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api) · [Deployment](#deployment) · [Docs](#docs)
 
 </div>
 
 <p align="center"><img src="docs/demo.gif" alt="Cutline demo: brief, channel voice and video in, titles, description and hashtags out, then posted" width="820" /></p>
 
-> **About the demo video.** The short video shows the main flow: brief, channel voice, video, generate, compare, then a post that lands in both Discord and Telegram. Everything Cutline does, including what the video skips, is documented in the [feature reference](#feature-reference) below.
-<!-- Replace this note's first sentence with a link once the video is uploaded: [Watch the demo](URL) -->
+> **About the demo video.** [Watch the demo](https://youtu.be/JHqR98-smS8) to see the main flow: brief, channel voice, video, generate, compare, then a post that lands in both Discord and Telegram. Everything Cutline does, including what the video skips, is documented in the [feature reference](#feature-reference) below.
 
 ---
 
@@ -70,7 +71,7 @@ Paste a `@handle`, channel URL or channel ID. Cutline reads the 12 most recent t
 
 **Video understanding**
 
-Upload a clip or paste a public YouTube link. Gemini watches the first 60 seconds and returns a summary, mood, genre, key moments, on-screen text and audio notes.
+Upload a clip or paste a public YouTube link. The video model (Gemini by default) watches the first 60 seconds and returns a summary, mood, genre, key moments, on-screen text and audio notes.
 
 </td>
 </tr>
@@ -95,7 +96,7 @@ Titles over the cap are dropped and never reach the page. Descriptions with plac
 
 **Limit meters**
 
-Live counts for every title, the description, the hashtags, and the Discord (2,000) and Telegram (4,096) message limits. Lengths count Unicode code points, the way YouTube counts them.
+Live counts for every title, the description, the hashtags, and the Discord (2,000) and Telegram (4,096) message limits. Lengths count Unicode code points.
 
 </td>
 <td valign="top">
@@ -116,9 +117,9 @@ The text in the editable preview is the text that gets sent to Discord and Teleg
 </td>
 <td valign="top">
 
-**Swappable models**
+**Bring your own model**
 
-Changing the AI provider means editing one config file.
+Gemini is the default, not a requirement. Any OpenAI-compatible model can write the copy, and a new provider is one small adapter file plus a config line.
 
 </td>
 </tr>
@@ -126,7 +127,7 @@ Changing the AI provider means editing one config file.
 
 ## Feature reference
 
-The list below covers every behaviour, including the ones the demo video skips. Requirement IDs (for example FR-VID-02) point to the [spec](./Cutline%20Software%20Requirements%20Specification.md).
+The list below covers every behaviour, including the ones the demo video skips. Requirement IDs (for example FR-VID-02) point to the [spec](./docs/Cutline%20Software%20Requirements%20Specification.md).
 
 ### Inputs
 
@@ -151,7 +152,7 @@ The list below covers every behaviour, including the ones the demo video skips. 
 - **Upload.** MP4 or MOV, at most 100 MB and 60 seconds. The page checks the length before uploading. If it cannot read the length, it uploads anyway and tells you only the first 60 seconds are analysed.
 - **YouTube link.** Accepts `watch?v=`, `youtube.com`, `m.youtube.com`, `youtu.be` and `/shorts/` links, and normalises them to one form. Private, unlisted, removed and age-restricted videos return a clear error.
 - **One source at a time.** Choosing an upload clears the link, and the reverse.
-- **What Gemini analyses.** Only the first 60 seconds. It never identifies real people from faces or voices, never quotes lyrics it hears (it gives the gist), and copies on-screen text exactly as shown.
+- **What the model analyses.** Only the first 60 seconds. It never identifies real people from faces or voices, never quotes lyrics it hears (it gives the gist), and copies on-screen text exactly as shown.
 - **Upload path.** The browser sends the file straight to Gemini through a one-time upload URL. The server then waits for the file to become ready, analyses it, and asks Gemini to delete it. Nothing is stored by Cutline.
 - **Progress and cancel.** A stepper shows upload percentage, analysing and writing. Cancel aborts every request in flight and keeps all your inputs.
 - **After analysis.** Copy generation starts automatically, with no extra click.
@@ -197,14 +198,12 @@ Shows the detected type, mood, genre, a summary of up to 400 characters, up to 6
 
 Both destinations receive the same plain-text message, exactly as it appears in the preview.
 
-<!-- Uncomment after adding docs/screenshots/discord-post.png and docs/screenshots/telegram-post.png
 <table>
 <tr>
 <td align="center"><img src="docs/screenshots/discord-post.png" alt="The posted release message in a Discord channel" width="400" /><br />Discord</td>
 <td align="center"><img src="docs/screenshots/telegram-post.png" alt="The posted release message in a Telegram chat" width="400" /><br />Telegram</td>
 </tr>
 </table>
--->
 
 ### Privacy and storage
 
@@ -241,7 +240,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Add your `GEMINI_API_KEY` to `.env.local`, then start the dev server.
+Add your `GEMINI_API_KEY` to `.env.local`, then start the dev server. Want a different model? See [Changing the AI model](#changing-the-ai-model).
 
 ```bash
 npm run dev
@@ -286,6 +285,26 @@ roles: {
   copyWriter: 'gemini-flash',     // or 'openai-compatible-text'
 }
 ```
+
+Example: use an OpenAI-compatible model for the copy and keep Gemini for video.
+
+```ts
+'my-writer': {
+  provider: 'openai-compatible',
+  model: 'your-model-name',
+  apiKeyEnv: 'OPENAI_COMPAT_API_KEY',
+  baseUrl: 'https://api.your-provider.com/v1',
+  temperature: 0.7,
+  capabilities: {
+    video: false,
+    youtubeUrl: false,
+    videoUpload: false,
+    jsonSchema: true,
+  },
+},
+```
+
+Then set `copyWriter: 'my-writer'`. Writing copy works with any model that returns JSON. Video analysis needs a video-capable model, and direct file upload is currently implemented only for Gemini. Another provider needs its own adapter for that.
 
 To add a provider, write an adapter in `lib/models/adapters/` that implements the interface in `lib/models/types.ts`, add a profile, and point a role at it. Zod validates every adapter output, and raw provider errors never reach the client.
 
@@ -372,9 +391,9 @@ npm run typecheck
 
 ## Docs
 
-- [`Cutline Software Requirements Specification.md`](./Cutline%20Software%20Requirements%20Specification.md) is the full spec, with requirement IDs, acceptance tests and the error catalog.
-- [`AGENTS.md`](./AGENTS.md) lists the coding conventions and scope rules for agents working in the repo.
-- [`tasks/plan.md`](./tasks/plan.md) and [`tasks/todo.md`](./tasks/todo.md) hold the implementation plan and checklist.
+Where this README and the spec differ, the README describes the shipped behaviour.
+
+- [`docs/Cutline Software Requirements Specification.md`](./docs/Cutline%20Software%20Requirements%20Specification.md) is the full spec, with requirement IDs, acceptance tests and the error catalog.
 
 ---
 
