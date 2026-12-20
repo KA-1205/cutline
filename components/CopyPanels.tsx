@@ -1,7 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { countChars, DESCRIPTION_MAX, DESCRIPTION_MIN } from '@/lib/limits';
+import {
+  countChars,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  getTitleFitStatus,
+  TITLE_MOBILE_SOFT_LIMIT,
+} from '@/lib/limits';
 import type { CopyKit, Section } from '@/lib/schemas';
 
 // R4 Titles, R5 Description, R6 Hashtags, plus UX-06 skeletons (Section 3.1.1, FR-LIM, FR-EDT)
@@ -90,18 +96,51 @@ export function CopyPanels({
   return (
     <div className="results-bento">
       {/* R4: Titles */}
-      <section className="panel bento-panel" aria-labelledby="titles-heading">
+      <section className="panel bento-panel titles-panel" aria-labelledby="titles-heading">
         <div className="panel-header">
-          <h2 id="titles-heading" className="panel-title">
-            Titles
-          </h2>
+          <div className="panel-title-group">
+            <h2 id="titles-heading" className="panel-title">
+              Titles
+            </h2>
+            <span className="panel-meta">
+              Aim ~{titleAim} · max {titleCap}
+            </span>
+          </div>
+          <div className="title-ruler-legend" aria-hidden="true">
+            <span className="legend-chip">
+              <span className="legend-swatch is-ok" />
+              Fits ~{TITLE_MOBILE_SOFT_LIMIT}
+            </span>
+            {titleCap > TITLE_MOBILE_SOFT_LIMIT ? (
+              <span className="legend-chip">
+                <span className="legend-swatch is-tick" />
+                About {TITLE_MOBILE_SOFT_LIMIT} fold
+              </span>
+            ) : null}
+            <span className="legend-chip">
+              <span className="legend-swatch is-amber" />
+              May trim
+            </span>
+          </div>
         </div>
 
         <ul className="title-list bento-scroll">
           {kit.titles.map((title, idx) => {
             const len = countChars(title);
-            const isAmber = len > titleAim && len <= titleCap;
+            const fit = getTitleFitStatus(len, titleCap);
             const selected = idx === selectedTitleIndex;
+            const fillPct = Math.min(100, (len / Math.max(1, titleCap)) * 100);
+            const showFoldTick = titleCap > TITLE_MOBILE_SOFT_LIMIT;
+            const foldPct = Math.min(100, (TITLE_MOBILE_SOFT_LIMIT / Math.max(1, titleCap)) * 100);
+            const barTone =
+              fit === 'over' ? 'is-danger' : fit === 'may-trim' ? 'is-amber' : 'is-ok';
+            const fitLabel =
+              fit === 'over'
+                ? 'Over cap'
+                : fit === 'may-trim'
+                  ? `May trim after ~${TITLE_MOBILE_SOFT_LIMIT}`
+                  : `Fits mobile (~${TITLE_MOBILE_SOFT_LIMIT})`;
+
             return (
               <li
                 key={idx}
@@ -118,11 +157,32 @@ export function CopyPanels({
                 />
                 <div className="title-content">
                   <p className="title-text">{title}</p>
-                  {isAmber ? (
-                    <div className="title-meter-line">
-                      <span className="meter-warn">May be cut off on phones</span>
+                  <div className="title-ruler-wrap">
+                    <div
+                      className="meter-track"
+                      aria-hidden="true"
+                      title={`Mobile feeds often trim near ${TITLE_MOBILE_SOFT_LIMIT} characters; hard cap is ${titleCap}.`}
+                    >
+                      <div
+                        className={`meter-fill ${barTone}`}
+                        style={{ width: `${fillPct}%` }}
+                      />
+                      {showFoldTick ? (
+                        <span
+                          className="meter-fold-tick"
+                          style={{ left: `${foldPct}%` }}
+                        />
+                      ) : null}
                     </div>
-                  ) : null}
+                    <div className="title-meter-line">
+                      <span className={`fit-badge is-${fit}`}>
+                        {fitLabel}
+                      </span>
+                      <span className="title-count-group">
+                        {len}/{titleCap}
+                      </span>
+                    </div>
+                  </div>
                 </div>
                 <button
                   type="button"

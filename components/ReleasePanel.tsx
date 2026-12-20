@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
-import { BRIEF_MAX, countChars, VIDEO_MAX_BYTES } from '@/lib/limits';
+import { BRIEF_MAX, countChars, formatTimecode, VIDEO_MAX_BYTES } from '@/lib/limits';
 import type { CapabilitiesResponse, ChannelVoice, ContentType } from '@/lib/schemas';
 
 // R2: Panel "Your release" (Section 3.1.1, FR-INP, FR-CHN, FR-VID, UX-01..05, UX-07)
@@ -33,6 +33,7 @@ interface ReleasePanelProps {
   videoMode: VideoMode;
   onVideoModeChange: (next: VideoMode) => void;
   selectedFile: File | null;
+  selectedDuration: number | null;
   onFileSelected: (file: File | null) => void;
   videoLink: string;
   onVideoLinkChange: (next: string) => void;
@@ -80,6 +81,7 @@ export function ReleasePanel({
   videoMode,
   onVideoModeChange,
   selectedFile,
+  selectedDuration,
   onFileSelected,
   videoLink,
   onVideoLinkChange,
@@ -97,6 +99,9 @@ export function ReleasePanel({
   const [dragOver, setDragOver] = useState(false);
 
   const briefCount = countChars(brief);
+  const briefPct = Math.min(100, (briefCount / BRIEF_MAX) * 100);
+  const briefBarTone =
+    briefCount > BRIEF_MAX ? 'is-danger' : briefCount > BRIEF_MAX * 0.9 ? 'is-amber' : 'is-accent';
   const hasUploadCap = capabilities.videoUpload;
   const hasLinkCap = capabilities.youtubeLink;
 
@@ -126,9 +131,12 @@ export function ReleasePanel({
   return (
     <section className="panel release-panel" aria-labelledby="release-heading">
       <div className="panel-header release-head">
-        <h2 id="release-heading" className="panel-title">
-          Your release
-        </h2>
+        <div className="panel-title-group">
+          <h2 id="release-heading" className="panel-title">
+            Your release
+          </h2>
+          <span className="panel-kicker">Source</span>
+        </div>
       </div>
 
       <div className="release-scroll">
@@ -178,6 +186,9 @@ export function ReleasePanel({
           onChange={(e) => onBriefChange(e.target.value)}
           onBlur={onBriefBlur}
         />
+        <div className="meter-track" aria-hidden="true">
+          <div className={`meter-fill ${briefBarTone}`} style={{ width: `${briefPct}%` }} />
+        </div>
         <div className="field-label-row">
           <button
             type="button"
@@ -238,15 +249,25 @@ export function ReleasePanel({
           </p>
         ) : null}
         {voice ? (
-          <div>
-            <button
-              type="button"
-              className="btn-link"
-              data-testid="remove-voice"
-              onClick={onRemoveVoice}
-            >
-              Remove voice
-            </button>
+          <div className="voice-inspector" aria-label="Active channel voice">
+            <div className="voice-inspector-head">
+              <span className="voice-inspector-name">
+                {voice.name} ({voice.titles.length} titles)
+              </span>
+              <button
+                type="button"
+                className="btn-link"
+                data-testid="remove-voice"
+                onClick={onRemoveVoice}
+              >
+                Remove voice
+              </button>
+            </div>
+            <ul className="voice-inspector-list">
+              {voice.titles.slice(0, 3).map((sample, idx) => (
+                <li key={`${idx}-${sample}`}>{sample}</li>
+              ))}
+            </ul>
           </div>
         ) : null}
       </div>
@@ -301,6 +322,10 @@ export function ReleasePanel({
                 <p className="dropzone-text">
                   Drop an MP4 or MOV, up to 60 seconds and 100 MB
                 </p>
+                <span className="timecode-badge" aria-hidden="true">
+                  <span className="timecode-dot" />
+                  0:00 – 1:00 max
+                </span>
                 <span className="hint">Click to choose a file</span>
                 <input
                   ref={fileInputRef}
@@ -313,17 +338,28 @@ export function ReleasePanel({
               </div>
               {selectedFile ? (
                 <div className="file-summary">
-                  <span>
-                    {selectedFile.name} ({formatFileSize(selectedFile.size)}
-                    {selectedFile.size > VIDEO_MAX_BYTES ? ' — over limit' : ''})
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-link"
-                    onClick={() => onFileSelected(null)}
-                  >
-                    Remove
-                  </button>
+                  <div className="file-summary-top">
+                    <span className="file-summary-name">{selectedFile.name}</span>
+                    <button
+                      type="button"
+                      className="btn-link"
+                      onClick={() => onFileSelected(null)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="file-summary-meta">
+                    <span>
+                      {formatFileSize(selectedFile.size)}
+                      {selectedFile.size > VIDEO_MAX_BYTES ? ' — over limit' : ''}
+                    </span>
+                    <span className="timecode-badge">
+                      <span className="timecode-dot" />
+                      {selectedDuration !== null
+                        ? `${formatTimecode(selectedDuration)} / 1:00`
+                        : 'Length unchecked'}
+                    </span>
+                  </div>
                 </div>
               ) : null}
             </>

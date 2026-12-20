@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getSampleBrief, PRODUCT_NAME } from '@/lib/config';
+import { PRODUCT_NAME } from '@/lib/config';
+import { DEFAULT_PRESET } from '@/lib/presets';
 import { CLIENT_MESSAGES, formatErrorMessage, isAbortError } from '@/lib/errors';
 import { BRIEF_MAX, countChars, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SEC } from '@/lib/limits';
-import { buildPostMessage } from '@/lib/message';
+import { buildPostMessage, buildReleaseKitMarkdown } from '@/lib/message';
 import type {
   AnalyzeResponse,
   CapabilitiesResponse,
@@ -100,16 +101,28 @@ function probeVideoDuration(file: File): Promise<number | null> {
 
 interface CutlineAppProps {
   initialCapabilities: CapabilitiesResponse;
+  initialPreset?: {
+    contentType: ContentType;
+    brief: string;
+    channelHandle?: string;
+    videoLink?: string;
+  } | null;
   showHeader?: boolean;
 }
 
-export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAppProps) {
+export function CutlineApp({
+  initialCapabilities,
+  initialPreset = null,
+  showHeader = true,
+}: CutlineAppProps) {
   const [capabilities, setCapabilities] = useState<CapabilitiesResponse>(initialCapabilities);
-  const [contentType, setContentType] = useState<ContentType | 'auto'>('auto');
-  const [brief, setBrief] = useState('');
+  const [contentType, setContentType] = useState<ContentType | 'auto'>(
+    initialPreset?.contentType ?? 'auto',
+  );
+  const [brief, setBrief] = useState(initialPreset?.brief ?? '');
   const [briefError, setBriefError] = useState<string | null>(null);
 
-  const [channelText, setChannelText] = useState('');
+  const [channelText, setChannelText] = useState(initialPreset?.channelHandle ?? '');
   const [voice, setVoice] = useState<ChannelVoice | null>(null);
   const [readingChannel, setReadingChannel] = useState(false);
   const [channelStatus, setChannelStatus] = useState<{
@@ -117,9 +130,13 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
     message: string;
   } | null>(null);
 
-  const [videoMode, setVideoMode] = useState<VideoMode>('upload');
+  const hasInitialLink = Boolean(initialPreset?.videoLink && initialCapabilities.youtubeLink);
+  const [videoMode, setVideoMode] = useState<VideoMode>(hasInitialLink ? 'youtube' : 'upload');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [videoLink, setVideoLink] = useState('');
+  const [selectedDuration, setSelectedDuration] = useState<number | null>(null);
+  const [videoLink, setVideoLink] = useState(
+    hasInitialLink ? (initialPreset?.videoLink ?? '') : '',
+  );
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoNotice, setVideoNotice] = useState<string | null>(null);
 
@@ -245,6 +262,7 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
       setVideoLink('');
     } else {
       setSelectedFile(null);
+      setSelectedDuration(null);
     }
   };
 
@@ -253,6 +271,7 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
     setVideoNotice(null);
     if (!file) {
       setSelectedFile(null);
+      setSelectedDuration(null);
       setAnalysis(null);
       setAnalysisNotices([]);
       setAnalysisChanged(false);
@@ -262,11 +281,13 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
     // FR-VID-01: type and size checks.
     if (!isAllowedVideoFile(file)) {
       setSelectedFile(null);
+      setSelectedDuration(null);
       setVideoError(formatErrorMessage('VIDEO_TYPE'));
       return;
     }
     if (file.size > VIDEO_MAX_BYTES) {
       setSelectedFile(null);
+      setSelectedDuration(null);
       setVideoError(formatErrorMessage('VIDEO_TOO_LARGE'));
       return;
     }
@@ -277,12 +298,14 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
       setVideoNotice(CLIENT_MESSAGES.durationUnchecked);
     } else if (duration > VIDEO_MAX_DURATION_SEC) {
       setSelectedFile(null);
+      setSelectedDuration(null);
       setVideoError(formatErrorMessage('VIDEO_TOO_LONG'));
       return;
     }
 
     setVideoLink('');
     setSelectedFile(file);
+    setSelectedDuration(duration);
   };
 
   const handleVideoLinkChange = (next: string) => {
@@ -292,6 +315,7 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
     setAnalysisChanged(false);
     if (next.trim()) {
       setSelectedFile(null);
+      setSelectedDuration(null);
       setVideoNotice(null);
     }
     if (videoError) setVideoError(null);
@@ -855,6 +879,18 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
     if (ok) showToast('Copied');
   };
 
+  const handleCopyFullKit = async () => {
+    if (!kit) return;
+    const markdown = buildReleaseKitMarkdown({
+      titles: kit.titles,
+      selectedTitleIndex,
+      description: kit.description,
+      hashtags: kit.hashtags,
+    });
+    const ok = await copyToClipboard(markdown);
+    if (ok) showToast('Copied full release kit');
+  };
+
   const handleToggleDestination = (dest: Destination) => {
     setSelectedDestinations((prev) => ({ ...prev, [dest]: !prev[dest] }));
   };
@@ -946,8 +982,16 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
             }}
             briefError={briefError}
             onTrySample={() => {
-              setBrief(getSampleBrief(contentType));
+              setContentType(DEFAULT_PRESET.contentType);
+              setBrief(DEFAULT_PRESET.brief);
               setBriefError(null);
+              if (DEFAULT_PRESET.prefillChannelHandle) {
+                handleChannelTextChange(DEFAULT_PRESET.prefillChannelHandle);
+              }
+              if (capabilities.youtubeLink && DEFAULT_PRESET.videoLink) {
+                handleVideoModeChange('youtube');
+                handleVideoLinkChange(DEFAULT_PRESET.videoLink);
+              }
             }}
             channelText={channelText}
             onChannelTextChange={handleChannelTextChange}
@@ -961,6 +1005,7 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
             videoMode={videoMode}
             onVideoModeChange={handleVideoModeChange}
             selectedFile={selectedFile}
+            selectedDuration={selectedDuration}
             onFileSelected={handleFileSelected}
             videoLink={videoLink}
             onVideoLinkChange={handleVideoLinkChange}
@@ -1004,57 +1049,78 @@ export function CutlineApp({ initialCapabilities, showHeader = true }: CutlineAp
           {writingSkeletons ? (
             <CopySkeletons />
           ) : kit ? (
-            <CopyPanels
-              kit={kit}
-              titleCap={titleCap}
-              titleAim={titleAim}
-              selectedTitleIndex={selectedTitleIndex}
-              onSelectTitle={setSelectedTitleIndex}
-              hasVoice={voice !== null}
-              genericTitles={genericTitles}
-              comparingLoading={comparingLoading}
-              onCompare={handleCompare}
-              onHideCompare={() => setGenericTitles(null)}
-              previous={previous}
-              onUndo={handleUndo}
-              onRegenerate={handleRegenerateSection}
-              regeneratingSection={regeneratingSection}
-              busy={busy}
-              sectionNotices={sectionNotices}
-              sectionErrors={sectionErrors}
-              onCopy={handleCopy}
-              postSlot={
-                <PostPanel
-                  postLink={postLink}
-                  onPostLinkChange={setPostLink}
-                  capabilities={capabilities}
-                  selectedDestinations={selectedDestinations}
-                  onToggleDestination={handleToggleDestination}
-                  previewText={previewText}
-                  onPreviewChange={(next) => {
-                    setPreviewText(next);
-                    setPreviewEdited(true);
-                  }}
-                  previewEdited={previewEdited}
-                  onResetPreview={() => {
-                    setPreviewEdited(false);
-                    setPreviewText(builtPreview);
-                  }}
-                  posting={posting}
-                  onPost={handlePost}
-                  postStatuses={postStatuses}
-                  postError={postError}
-                />
-              }
-            />
+            <>
+              <div className="desk-bar" role="region" aria-label="Publishing desk controls">
+                <div className="desk-bar-meta">
+                  <span className="desk-bar-label">Publishing desk</span>
+                  <span className="desk-bar-pill">{kit.titles.length} titles</span>
+                  <span className="desk-bar-pill">{countChars(kit.description)} desc chars</span>
+                  <span className="desk-bar-pill">{kit.hashtags.length} tags</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ink btn-sm"
+                  data-testid="copy-full-kit"
+                  onClick={handleCopyFullKit}
+                >
+                  Copy full release kit (.md)
+                </button>
+              </div>
+              <CopyPanels
+                kit={kit}
+                titleCap={titleCap}
+                titleAim={titleAim}
+                selectedTitleIndex={selectedTitleIndex}
+                onSelectTitle={setSelectedTitleIndex}
+                hasVoice={voice !== null}
+                genericTitles={genericTitles}
+                comparingLoading={comparingLoading}
+                onCompare={handleCompare}
+                onHideCompare={() => setGenericTitles(null)}
+                previous={previous}
+                onUndo={handleUndo}
+                onRegenerate={handleRegenerateSection}
+                regeneratingSection={regeneratingSection}
+                busy={busy}
+                sectionNotices={sectionNotices}
+                sectionErrors={sectionErrors}
+                onCopy={handleCopy}
+                postSlot={
+                  <PostPanel
+                    postLink={postLink}
+                    onPostLinkChange={setPostLink}
+                    capabilities={capabilities}
+                    selectedDestinations={selectedDestinations}
+                    onToggleDestination={handleToggleDestination}
+                    previewText={previewText}
+                    onPreviewChange={(next) => {
+                      setPreviewText(next);
+                      setPreviewEdited(true);
+                    }}
+                    previewEdited={previewEdited}
+                    onResetPreview={() => {
+                      setPreviewEdited(false);
+                      setPreviewText(builtPreview);
+                    }}
+                    posting={posting}
+                    onPost={handlePost}
+                    postStatuses={postStatuses}
+                    postError={postError}
+                  />
+                }
+              />
+            </>
           ) : !analysis ? (
             <section className="panel empty-state">
               <p className="empty-state-copy">
                 Your copy shows up here. Add a brief or a video, then press Generate.
               </p>
+              <p className="empty-state-sub">
+                Each release includes a mobile cutoff check (about 60 chars) and one-click Markdown export.
+              </p>
               <ul className="empty-hints" aria-label="Included in each generation">
-                <li>5 titles with length meters</li>
-                <li>1 formatted description</li>
+                <li>5 titles with mobile cutoff meters</li>
+                <li>1 formatted description (600–1200)</li>
                 <li>8–12 hashtags</li>
               </ul>
             </section>
