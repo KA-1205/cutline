@@ -106,7 +106,7 @@ Public YouTube videos only; only the first 60 seconds of any video are analysed;
 
 One page, light theme only. Desktop (≥ 860 px): R2 is a sticky left column 380 px wide; R3 to R7 stack in the right column. Below 860 px everything stacks in order R2 to R7. No horizontal scroll at 360 px.
 
-**Design tokens (CSS variables).** `--paper #e9e8f2`, `--sheet #f7f6fc`, `--ink #1b1a3b`, `--soft #5d5b80`, `--accent #f5d65a` (primary button), `--danger #d8456f`, `--ok #2a8c72`. Panels: 2 px solid ink border, 4 px radius, 6 px 6 px 0 ink hard shadow. Fonts loaded by a Google Fonts `<link>`: Bricolage Grotesque (headings, 800), Instrument Sans (body, 400/500/600). Visible focus ring: 3 px `--danger`. No moon or anime imagery.
+**Design tokens (CSS variables).** `--paper #fcfbf7`, `--sheet #ffffff`, `--surface-muted #f4f2ec`, `--ink #111116`, `--soft #57544c`, `--rule #e5e3dc`, `--accent #d96b27` (fills, borders, primary button; accessible text uses `--accent-ink #9a3a0a`), `--amber #b45309` (soft mobile fold bar; text uses `--amber-ink #7c3504`), `--danger #b4233c`, `--ok #1f6f54`. Panels: 1.5 px solid ink border, 5 px radius, tactile `3px 3px 0 rgba(17, 17, 22, 0.1)` shadow. Fonts loaded by a Google Fonts `<link>`: Bricolage Grotesque (headings, 800), Instrument Sans (body, 400/500/600). Visible focus ring: 3 px `--danger`. No moon or anime imagery.
 
 | Id | Region | Exact content (labels and test ids) |
 | --- | --- | --- |
