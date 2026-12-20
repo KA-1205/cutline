@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FeaturesSection } from '@/components/FeaturesSection';
 import { HeroDemo } from '@/components/HeroDemo';
 import { PRODUCT_NAME } from '@/lib/config';
 
@@ -14,12 +15,15 @@ export default function HomePage() {
       <nav className="top-nav" aria-label="Primary">
         <Link className="brand" href="/">
           <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="6" fill="#1b1a3b" />
-            <path d="M7 22L25 10" stroke="#f5d65a" strokeWidth="5" strokeLinecap="square" />
+            <rect width="32" height="32" rx="6" fill="#111116" />
+            <path d="M7 22L25 10" stroke="#e8823a" strokeWidth="5" strokeLinecap="square" />
           </svg>
           <span className="brand-name">{PRODUCT_NAME}</span>
         </Link>
         <div className="nav-actions">
+          <a className="nav-link" href="#features">
+            Features
+          </a>
           <a
             className="nav-link"
             href="https://github.com/KA-1205/cutline"
@@ -38,39 +42,8 @@ export default function HomePage() {
       </nav>
 
       <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">{PRODUCT_NAME}</p>
-            <h1 className="hero-title">
-              <span className="line">One idea.</span>
-              <span className="line">A ready-to-post release.</span>
-            </h1>
-            <p className="lede">
-              Describe a song, short film, lyric video, or AMV — or drop a clip. Get five YouTube
-              titles, a description, and hashtags written in your channel&apos;s voice.
-            </p>
-            <div className="hero-actions">
-              <Link className="btn btn-primary hero-go" href="/try">
-                Try it yourself
-              </Link>
-              <p className="hero-note">Reads your channel&apos;s real titles. No signup.</p>
-            </div>
-            <ul className="proof" aria-label="What you get">
-              <li>
-                <strong>5</strong> title options
-              </li>
-              <li>
-                <strong>1</strong> ready description
-              </li>
-              <li>
-                <strong>8–12</strong> smart hashtags
-              </li>
-            </ul>
-          </div>
-          <div className="hero-visual">
-            <HeroDemo />
-          </div>
-        </section>
+        <HeroDemo />
+        <FeaturesSection />
       </main>
 
       <footer className="site-foot">
