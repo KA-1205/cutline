@@ -3,6 +3,7 @@
 export const BRIEF_MAX = 1500;
 export const TITLE_DEFAULT_CAP = 85;
 export const TITLE_DEFAULT_AIM = 60;
+export const TITLE_MOBILE_SOFT_LIMIT = 60;
 export const TITLE_MIN_CAP = 30;
 export const DESCRIPTION_MIN = 600;
 export const DESCRIPTION_MAX = 1200;
@@ -54,6 +55,26 @@ export interface DestinationLimit {
   max: number;
   ok: boolean;
   overBy: number;
+}
+
+/** Format a duration in seconds as m:ss (e.g. 42 -> "0:42"). */
+export function formatTimecode(seconds: number): string {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+export type TitleFitStatus = 'fits' | 'may-trim' | 'over';
+
+/**
+ * Soft mobile feed hint (~60 code points) kept separate from the hard title cap.
+ * Amber ("may-trim") is informational, never an error.
+ */
+export function getTitleFitStatus(length: number, cap: number): TitleFitStatus {
+  if (length > cap) return 'over';
+  if (length > TITLE_MOBILE_SOFT_LIMIT) return 'may-trim';
+  return 'fits';
 }
 
 /** Check post message length against Discord (2000) and Telegram (4096) limits (FR-LIM-04). */
