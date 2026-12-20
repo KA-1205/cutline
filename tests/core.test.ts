@@ -1,7 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { computeCapabilities, isDiscordWebhook, validateConfig } from '@/lib/config';
-import { computeTitleCap, countChars, limitStatus } from '@/lib/limits';
-import { buildPostMessage } from '@/lib/message';
+import {
+  computeTitleCap,
+  countChars,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  formatTimecode,
+  getTitleFitStatus,
+  HASHTAG_MAX,
+  HASHTAG_MIN,
+  limitStatus,
+  TITLE_DEFAULT_CAP,
+} from '@/lib/limits';
+import { buildPostMessage, buildReleaseKitMarkdown } from '@/lib/message';
+import { getPresetById, STUDIO_PRESETS } from '@/lib/presets';
 import type { ModelConfig } from '@/lib/schemas';
 import {
   chaptersEligible,
@@ -113,6 +125,61 @@ describe('limits and message (SRS 4.2, FR-CHN-08, FR-LIM-04, FR-PST-04)', () => 
     expect(s2001.discord.ok).toBe(false);
     expect(s2001.discord.overBy).toBe(1);
     expect(s2001.telegram.ok).toBe(true);
+  });
+
+  it('builds a clean Markdown release kit marking the selected title', () => {
+    const md = buildReleaseKitMarkdown({
+      titles: ['First Title', 'Second Title'],
+      selectedTitleIndex: 1,
+      description: 'Line one\n\nLine two',
+      hashtags: ['#synthwave', '#analog'],
+    });
+    expect(md).toBe(
+      [
+        '## Titles',
+        '1. First Title\n2. **Second Title** (selected)',
+        '## Description',
+        'Line one\n\nLine two',
+        '## Hashtags',
+        '#synthwave #analog',
+      ].join('\n\n'),
+    );
+  });
+
+  it('formats video duration timecodes cleanly', () => {
+    expect(formatTimecode(0)).toBe('0:00');
+    expect(formatTimecode(42.4)).toBe('0:42');
+    expect(formatTimecode(59.6)).toBe('1:00');
+    expect(formatTimecode(Number.NaN)).toBe('0:00');
+  });
+
+  it('classifies mobile title fit separately from the hard cap', () => {
+    expect(getTitleFitStatus(42, 85)).toBe('fits');
+    expect(getTitleFitStatus(60, 85)).toBe('fits');
+    expect(getTitleFitStatus(61, 85)).toBe('may-trim');
+    expect(getTitleFitStatus(85, 85)).toBe('may-trim');
+    expect(getTitleFitStatus(86, 85)).toBe('over');
+    expect(getTitleFitStatus(45, 40)).toBe('over');
+  });
+
+  it('validates studio preset lookup and SRS sample invariants', () => {
+    expect(getPresetById('synthwave')?.contentType).toBe('song');
+    expect(getPresetById('unknown-preset')).toBeNull();
+    expect(getPresetById(['synthwave'])).toBeNull();
+    expect(getPresetById('<script>alert(1)</script>')).toBeNull();
+    expect(getPresetById(undefined)).toBeNull();
+
+    for (const preset of STUDIO_PRESETS) {
+      expect(preset.titles).toHaveLength(5);
+      for (const title of preset.titles) {
+        expect(countChars(title)).toBeLessThanOrEqual(TITLE_DEFAULT_CAP);
+      }
+      const descLen = countChars(preset.description);
+      expect(descLen).toBeGreaterThanOrEqual(DESCRIPTION_MIN);
+      expect(descLen).toBeLessThanOrEqual(DESCRIPTION_MAX);
+      expect(preset.hashtags.length).toBeGreaterThanOrEqual(HASHTAG_MIN);
+      expect(preset.hashtags.length).toBeLessThanOrEqual(HASHTAG_MAX);
+    }
   });
 });
 
